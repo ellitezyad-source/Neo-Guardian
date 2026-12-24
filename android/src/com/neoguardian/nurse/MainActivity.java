@@ -45,7 +45,12 @@ public class MainActivity extends Activity {
 
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         else askToStayAwake();
-        startForegroundService(new Intent(this, AlertService.class));
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        startForegroundService(new Intent(this, AlertService.class));      // also brings alerts back after "Stop alerts"
     }
 
     /** Null means the file is not in the app, so the request goes to the Pico (live data, recorded sound). */
@@ -82,7 +87,8 @@ public class MainActivity extends Activity {
     /** Without this, Android may stop the checks while the phone lies still with its screen off. */
     private void askToStayAwake() {
         PowerManager pm = getSystemService(PowerManager.class);
-        if (pm.isIgnoringBatteryOptimizations(getPackageName())) return;
+        if (pm.isIgnoringBatteryOptimizations(getPackageName()) || getPreferences(MODE_PRIVATE).getBoolean("asked", false)) return;
+        getPreferences(MODE_PRIVATE).edit().putBoolean("asked", true).apply();
         try {
             startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
         } catch (Exception e) { /* not offered on this phone */ }

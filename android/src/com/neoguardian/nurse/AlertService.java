@@ -30,7 +30,7 @@ import java.net.URL;
 /** Checks the Pico every few seconds, also with the screen off, and alerts the nurse. */
 public class AlertService extends Service {
     private static final int ONGOING = 1, CRY = 2, LOST = 3;
-    private static final long EVERY_MS = 4000, LOST_AFTER_MS = 45000;
+    private static final long EVERY_MS = 4000;
     private static final String STOP = "stop";
 
     private NotificationManager notes;
@@ -39,9 +39,8 @@ public class AlertService extends Service {
     private HandlerThread thread;
     private Handler worker;
     private volatile Network wifi;
-    private long lastGood;
-    private boolean lostShown;
-    private String lastCry = "", statusText = "";
+    private Watch watch;
+    private volatile String statusText = "";
 
     private final ConnectivityManager.NetworkCallback onWifi = new ConnectivityManager.NetworkCallback() {
         @Override
@@ -63,7 +62,7 @@ public class AlertService extends Service {
         notes = getSystemService(NotificationManager.class);
         net = getSystemService(ConnectivityManager.class);
         makeChannels();
-        lastGood = SystemClock.elapsedRealtime();
+        watch = new Watch(SystemClock.elapsedRealtime());
         awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "neoguardian:alerts");
         awake.acquire();
         net.requestNetwork(new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
@@ -88,46 +87,44 @@ public class AlertService extends Service {
         public void run() {
             try {
                 JSONObject d = new JSONObject(get(MainActivity.HOME + "latest"));
-                lastGood = SystemClock.elapsedRealtime();
-                handle(d);
-            } catch (Exception e) {
-                if (SystemClock.elapsedRealtime() - lastGood > LOST_AFTER_MS) {
-                    lost("Lost contact with the incubator", "Check the baby. Then check that this phone is on the NeoGuardian-Pico Wi-Fi.");
+                boolean timesMissing = d.isNull("care_fed_min") || d.isNull("care_diaper_min");
+                tell(watch.answer(SystemClock.elapsedRealtime(), d.optBoolean("waiting"), d.optDouble("laptop_age_s", 0),
+                        d.optLong("id"), d.optString("level"), d.optDouble("age_s", 0), timesMissing));
+                if (watch.working()) {
+                    notes.cancel(LOST);
+                    status("Listening to Bed 1");
                 }
+            } catch (Exception e) {
+                tell(watch.noAnswer(SystemClock.elapsedRealtime()));
             }
             worker.postDelayed(this, EVERY_MS);
         }
     };
 
-    private void handle(JSONObject d) {
-        if (d.optDouble("laptop_age_s", 0) > 60) {
-            lost("Cry alerts are not working", "The AI laptop is not connected to the incubator. Check the baby yourself.");
-            return;
+    private void tell(Watch.Tell what) {
+        switch (what) {
+            case ALL_CALM:
+                notes.cancel(CRY);
+                break;
+            case URGENT:
+                notes.notify(CRY, alert("urgent", "Urgent cry at Bed 1", "Go to the baby now."));
+                break;
+            case ASK_TIMES:
+                notes.notify(CRY, alert("care", "Bed 1 is crying, not urgent", "When was the baby last fed and changed? Tap to enter."));
+                break;
+            case NOT_URGENT:
+                notes.notify(CRY, alert("care", "Bed 1 is crying, not urgent", "Tap to see what to check first."));
+                break;
+            case LOST_PICO:
+                status("No contact with the incubator");
+                notes.notify(LOST, alert("urgent", "Lost contact with the incubator", "Check the baby. Then check that this phone is on the NeoGuardian-Pico Wi-Fi."));
+                break;
+            case LOST_LAPTOP:
+                status("Cry alerts are not working");
+                notes.notify(LOST, alert("urgent", "Cry alerts are not working", "The AI laptop is not connected to the incubator. Check the baby yourself."));
+                break;
+            default:
         }
-        lostShown = false;
-        notes.cancel(LOST);
-        status("Listening to Bed 1");
-        if (d.optBoolean("waiting")) return;
-
-        String level = d.optString("level");
-        if (level.equals("CALM")) { notes.cancel(CRY); lastCry = ""; return; }
-        String cry = d.optLong("id") + level;
-        if (cry.equals(lastCry) || d.optDouble("age_s", 0) > 90) return;      // one alert for each new recording
-        lastCry = cry;
-        if (level.equals("RED")) {
-            notes.notify(CRY, alert("urgent", "Urgent cry at Bed 1", "Go to the baby now."));
-        } else if (d.isNull("care_fed_min") || d.isNull("care_diaper_min")) {
-            notes.notify(CRY, alert("care", "Bed 1 is crying, not urgent", "When was the baby last fed and changed? Tap to enter."));
-        } else {
-            notes.notify(CRY, alert("care", "Bed 1 is crying, not urgent", "Tap to see what to check first."));
-        }
-    }
-
-    private void lost(String title, String text) {
-        status(title);
-        if (lostShown) return;
-        lostShown = true;
-        notes.notify(LOST, alert("urgent", title, text));
     }
 
     private void status(String text) {
@@ -141,6 +138,7 @@ public class AlertService extends Service {
         c.setConnectTimeout(4000);
         c.setReadTimeout(4000);
         c.setUseCaches(false);
+        c.setRequestProperty("Connection", "close");      // the Pico serves one connection at a time
         try (InputStream in = c.getInputStream()) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] b = new byte[2048];
