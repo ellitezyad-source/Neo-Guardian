@@ -148,7 +148,7 @@
 
   // ---------- The film ----------
   const film = $('#film-video');
-  $('#film-play').addEventListener('click', (e) => {
+  if (film) $('#film-play').addEventListener('click', (e) => {
     e.currentTarget.hidden = true;
     film.controls = true;
     film.play().catch(() => {});
