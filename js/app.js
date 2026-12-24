@@ -30,7 +30,6 @@ const DEMO = [
 ];
 
 // ---------- Small helpers ----------
-const pct = (x) => Math.round(x * 100);
 const ago = (h) => (h < 0.05 ? 'just now' : `${h.toFixed(1)} h ago`);
 
 function el(tag, cls, text) {
@@ -94,16 +93,6 @@ function bedCard(detail) {
   card.append(head);
 
   if (live && s.cls !== 'off') {
-    if (live.is_cry) {
-      const m = el('div');
-      m.append(el('div', 'meter-label', `AI urgency ${pct(live.p_urgent)}%`));
-      const meter = el('div', 'meter');
-      const fill = el('div');
-      fill.style.width = pct(live.p_urgent) + '%';
-      meter.append(fill);
-      m.append(meter);
-      card.append(m);
-    }
     const facts = el('div', 'facts');
     [['LAST FED', ago(live.feed_h)], ['LAST DIAPER', ago(live.diaper_h)]].forEach(([k, v]) => {
       const f = el('div', 'fact');
@@ -188,19 +177,16 @@ function renderBed() {
       if (audio.paused) { audio.dataset.id = id; audio.src = `${API}/clip?id=${id}`; }
       else audio.addEventListener('ended', () => render(true), { once: true });   // do not cut a clip that is playing
     }
-    info.textContent = `Recorded at ${live.time} · ${Math.round(live.seconds)} s · AI time ${live.ai_ms} ms`;
+    info.textContent = `Recorded at ${live.time} · ${Math.round(live.seconds)} s`;
   } else {
     info.textContent = demo >= 0 ? 'Demo data has no sound.' : 'No recorded sound yet.';
   }
   const box = document.getElementById('bed-layers');
   box.replaceChildren();
   if (!live) return;
-  const rows = [`Layer 1 · Is it a cry? ${live.is_cry ? 'YES' : 'NO'} (${pct(live.cry_score)}%)`];
-  if (live.is_cry) {
-    rows.push(`Layer 2 · How urgent? ${pct(live.p_urgent)}% (red line 59%)`);
-    if (live.kinds) rows.push('What kind? ' + Object.entries(live.kinds).map(([k, v]) => `${k} ${pct(v)}%`).join(' · '));
-    rows.push('Layer 3 · What to check first: ' + live.tips.join(' / '));
-  }
+  // No AI scores here: a score such as 82% is easily mistaken for the accuracy of the system
+  const rows = [`Is it a cry? ${live.is_cry ? 'Yes' : 'No'}`];
+  if (live.is_cry) rows.push(`Is it urgent? ${live.level === 'RED' ? 'Yes' : 'No'}`, 'What to check first: ' + live.tips.join(' / '));
   rows.forEach((t) => box.append(el('p', '', t)));
 }
 
@@ -242,7 +228,8 @@ const INTENTS = [
   [/urgent|serious|how bad|urgency|why red|why/, () => {
     if (!live) return ['No result yet.'];
     if (!live.is_cry) return ['No cry detected, so there is no urgency rating.'];
-    return [`AI urgency is ${pct(live.p_urgent)}%. The red line is 59%.`, '49–58% is "unsure" and is treated as urgent. Crying 5+ minutes also turns red.',
+    return [live.level === 'RED' ? 'Yes, this cry is urgent. Go to Bed 1 now.' : 'No, this cry is not urgent, but please check Bed 1.',
+      'If the AI is unsure, the cry is treated as urgent. Crying for 5 minutes or more also turns red.',
       'The AI hears how distressed the cry is. It cannot know why, so always look at the baby.'];
   }],
   [/calm|soothe|settle|stop|crying|cry|comfort/, () => ['Try in this order:', '1. Hold close, skin-to-skin if possible.', '2. Swaddle snugly.',

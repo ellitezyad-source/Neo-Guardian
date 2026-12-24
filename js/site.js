@@ -36,7 +36,7 @@
   const PHASES = [
     { key: 'calm', ms: 3200, amp: 0.10, pill: 'CALM', cls: '', title: 'All quiet', note: 'Last fed 2.8 h ago' },
     { key: 'cry', ms: 3000, amp: 0.95, pill: 'LISTENING', cls: 'blue', title: 'Cry heard, recording', note: 'A 10-second clip goes to the laptop' },
-    { key: 'urgent', ms: 5200, amp: 0.80, pill: 'URGENT', cls: 'red', title: 'Urgent cry, AI urgency 82%', note: 'Also check: maybe hungry, last fed 2.8 h ago' },
+    { key: 'urgent', ms: 5200, amp: 0.80, pill: 'URGENT', cls: 'red', title: 'Urgent cry, go to Bed 4 now', note: 'Also check: maybe hungry, last fed 2.8 h ago' },
     { key: 'coming', ms: 3200, amp: 0.35, pill: 'ON THE WAY', cls: 'blue', title: 'Nurse is on the way', note: 'Alert answered with one tap' }
   ];
   const TONE = { '': [169, 196, 226], blue: [220, 232, 245], red: [240, 106, 96] };
@@ -181,16 +181,16 @@
   function rate() {
     const v = Number(range.value);
     const box = $('#urgency-box');
-    const [cls, pill, text] = v >= 59 ? ['red', 'URGENT', 'Pain or fear is likely. The nurse gets a red alert.']
-      : v >= 49 ? ['red', 'UNSURE', 'The AI is not sure, so it is treated as urgent.']
-        : ['yellow', 'NOT URGENT', 'More likely a need, such as hunger. The nurse still gets an alert.'];
+    const [cls, pill, action, text] = v >= 59 ? ['red', 'URGENT', 'Go now', 'Pain or fear is likely. The nurse gets a red alert.']
+      : v >= 49 ? ['red', 'UNSURE', 'Go now', 'The AI is not sure, so it is treated as urgent.']
+        : ['yellow', 'NOT URGENT', 'Check soon', 'More likely a need, such as hunger. The nurse still gets an alert.'];
     box.dataset.level = cls;
     $('.pill', box).className = `pill ${cls}`;
     $('.pill', box).textContent = pill;
-    $('#urgency-num').textContent = `${v}%`;
+    $('#urgency-num').textContent = action;
     $('#urgency-text').textContent = text;
     range.style.setProperty('--v', `${v}%`);
-    range.setAttribute('aria-valuetext', `${v}%, ${pill.toLowerCase()}`);
+    range.setAttribute('aria-valuetext', `${pill.toLowerCase()}: ${action.toLowerCase()}`);
   }
   range.addEventListener('input', rate);
   rate();

@@ -175,7 +175,7 @@ section { scroll-margin-top: 72px; }
 .sound-out.through { color: #fff; }
 .urgency { margin: clamp(16px, 2.4vw, 32px); border-radius: 24px; color: var(--ink); background: var(--red-bg); transition: background-color .4s; }
 .urgency[data-level="yellow"] { background: var(--yellow-bg); }
-.urgency-num { font: 700 clamp(60px, 8vw, 104px)/1 var(--display); color: var(--red); font-variant-numeric: tabular-nums; }
+.urgency-num { font: 700 clamp(44px, 5.6vw, 76px)/1 var(--display); color: var(--red); }
 .urgency[data-level="yellow"] .urgency-num { color: var(--navy); }
 .urgency .pill { font-size: 18px; padding: 7px 18px; }
 .urgency label { font-weight: 800; margin-top: 22px; }
@@ -186,8 +186,7 @@ input[type="range"]::-moz-range-track { height: 16px; border-radius: 99px; backg
 input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; margin-top: -9px; border-radius: 50%; border: 5px solid #fff; background: var(--navy); box-shadow: 0 4px 12px rgba(10, 20, 48, .45); }
 input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; border: 5px solid #fff; background: var(--navy); box-shadow: 0 4px 12px rgba(10, 20, 48, .45); }
 .urgency :focus-visible { outline-color: var(--blue); border-radius: 12px; }
-.scale { position: relative; height: 20px; font-size: 14px; font-weight: 800; color: var(--muted); }
-.scale span { position: absolute; transform: translateX(-50%); }
+.scale { display: flex; justify-content: space-between; font-size: 14px; font-weight: 800; color: var(--muted); }
 .rules-list { display: grid; gap: 8px; }
 .rules-list div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 11px 16px; border-radius: 14px; background: rgba(255, 255, 255, .62); }
 .rules-list dd { font: 600 18px/1.5 var(--display); color: var(--navy); }
@@ -367,10 +366,6 @@ details ul { padding-left: 20px; margin-top: 12px; display: grid; gap: 10px; col
 .baby:not(.locked) .baby-bed { font-size: clamp(32px, 4vw, 46px); }
 .baby-status { font-size: 16px; font-weight: 800; color: var(--muted); }
 .locked .baby-status { font-size: 14px; }
-.meter-label { font-weight: 800; }
-.meter { height: 16px; border-radius: 99px; background: rgba(14, 47, 94, .14); overflow: hidden; margin-top: 8px; }
-.meter > div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--blue), var(--navy)); transition: width .5s var(--ease); }
-.red .meter > div { background: linear-gradient(90deg, var(--rose), var(--red)); }
 .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .fact { padding: 12px 16px; border-radius: 16px; background: rgba(255, 255, 255, .8); }
 .fact small { display: block; font-size: 13px; font-weight: 800; color: var(--muted); }

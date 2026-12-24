@@ -135,10 +135,10 @@
             <p>Drag the line to see what the nurse would get.</p>
           </div>
           <div class="step-pic urgency" id="urgency-box" data-level="red">
-            <div class="alert-head"><span class="urgency-num" id="urgency-num">82%</span><span class="pill red">URGENT</span></div>
-            <label for="urgency">AI urgency</label>
+            <div class="alert-head"><span class="urgency-num" id="urgency-num">Go now</span><span class="pill red">URGENT</span></div>
+            <label for="urgency">How distressed the cry sounds</label>
             <input type="range" id="urgency" min="0" max="100" value="82">
-            <div class="scale" aria-hidden="true"><span style="left:49%">49</span><span style="left:59%">59</span></div>
+            <div class="scale" aria-hidden="true"><span>Less</span><span>More</span></div>
             <p id="urgency-text" aria-live="polite"></p>
           </div>
         </article>
@@ -342,7 +342,7 @@
       <span class="count" id="n-calm">0 calm</span>
     </div>
     <div class="babies" id="babies"></div>
-    <p class="rules">Bed 1 is connected to the real microphone; the other beds are locked until they get one. Rules: urgent if AI urgency is 59% or more; 49–58% counts as unsure and is treated as urgent; crying 5+ minutes turns red. Likely reason: fed 2+ h ago, diaper 3+ h ago, or fed in the last 30 min (burping). All settings can be changed by the hospital.</p>
+    <p class="rules">Bed 1 is connected to the real microphone; the other beds are locked until they get one. Rules: cries that sound like pain or fear are urgent; if the AI is unsure, the cry is treated as urgent; crying 5+ minutes turns red. Likely reason: fed 2+ h ago, diaper 3+ h ago, or fed in the last 30 min (burping). All settings can be changed by the hospital.</p>
   </div>
 </div>
 
