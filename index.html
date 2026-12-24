@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NeoGuardian</title>
-<meta name="description" content="NeoGuardian listens to newborns, rates how urgent each cry is, and tells the nurse what to check first.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<meta name="description" content="NeoGuardian is a low-cost smart incubator that keeps a newborn warm, listens for crying, rates how urgent each cry is and tells the nurse what to check first.">
+<meta property="og:title" content="NeoGuardian, a smart incubator that listens">
+<meta property="og:description" content="A low-cost incubator that keeps a newborn warm, listens for crying and tells the nurse how urgent it is.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://neoguardian-site1.vercel.app/img/ward-day.jpg">
+<link rel="preload" href="fonts/fredoka-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <meta name="theme-color" content="#0E2F5E">
 <link rel="icon" href="favicon.ico" sizes="32x32">
@@ -31,11 +33,12 @@
       <span>GUARDIAN</span>
     </a>
     <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">
-      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" stroke="#0A1430" stroke-width="3" stroke-linecap="round"/></svg>
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
     </button>
     <div class="nav-links" id="nav-links">
+      <a href="#why">Why</a>
       <a href="#how">How it works</a>
-      <a href="#system">System</a>
+      <a href="#system">Incubator</a>
       <a href="#results">Results</a>
       <a href="#team">Team</a>
       <a class="btn btn-dark btn-small" href="#dashboard">Nurse dashboard</a>
@@ -48,157 +51,268 @@
 <!-- ================= HOME VIEW ================= -->
 <div id="view-home">
 
-  <section class="hero" id="top">
-    <svg class="hero-swirls" viewBox="0 0 1440 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <path d="M-40 520 C 200 380, 380 640, 620 470 S 1040 300, 1480 430" fill="none" stroke="#fff" stroke-opacity=".10" stroke-width="40"/>
-      <path d="M-40 140 C 260 40, 420 260, 700 150 S 1100 -20, 1480 120" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="28"/>
-      <path d="M900 640 C 980 520, 1160 520, 1220 420 S 1400 260, 1480 300" fill="none" stroke="#A9C4E2" stroke-opacity=".18" stroke-width="18"/>
-      <circle cx="1240" cy="140" r="90" fill="none" stroke="#A9C4E2" stroke-opacity=".16" stroke-width="14"/>
-      <circle cx="1240" cy="140" r="48" fill="none" stroke="#A9C4E2" stroke-opacity=".12" stroke-width="10"/>
-    </svg>
+  <!-- 1. One cry, at night -->
+  <section class="hero" id="top" data-phase="calm">
+    <video class="hero-bg" data-loop muted loop playsinline preload="metadata" poster="img/ward-night.jpg" aria-hidden="true" tabindex="-1"><source src="video/ward-night.mp4" type="video/mp4"></video>
+    <div class="hero-shade" aria-hidden="true"></div>
     <div class="wrap hero-inner">
       <div class="hero-text">
-        <span class="pill">CAPSTONE 2026–2027 · ALEXANDRIA STEM SCHOOL</span>
-        <h1>Every cry heard.<br>Every second counts.</h1>
-        <p>NeoGuardian listens to newborns in the ward, tells the nurse how urgent each cry is, and suggests what to check first — using feed and diaper times, not guesses.</p>
+        <h1>Every cry heard. Every second counts.</h1>
+        <p>NeoGuardian is a low-cost smart incubator. It keeps a newborn warm, listens for crying, and tells the nurse how urgent the cry is and what to check first.</p>
         <div class="hero-actions">
-          <a class="btn" href="#how">See how it works</a>
-          <a class="btn btn-blue" href="#dashboard">Open nurse dashboard</a>
+          <a class="btn btn-light" href="#how">Follow one cry</a>
+          <a class="btn btn-ghost" href="#film">Watch the film</a>
         </div>
       </div>
-      <div class="hero-cards" aria-label="Example alerts">
-        <div class="alert">
-          <div class="alert-head"><span class="alert-title">Bed 3 · Baby B3</span><span class="pill red">URGENT</span></div>
-          <p><b>Urgent cry detected · AI urgency 82%</b></p>
-          <p class="muted">Also check: maybe hungry — last fed 2.8 h ago</p>
-          <div class="row"><button class="sq dark" type="button">On my way</button><button class="sq" type="button">Resolved</button></div>
+      <div class="hero-alert" id="hero-alert" role="group" aria-label="Example alert for bed 4">
+        <div class="alert-head"><span class="alert-title">Bed 4</span><span class="pill">CALM</span></div>
+        <p class="alert-state">All quiet</p>
+        <p class="alert-note">Last fed 2.8 h ago</p>
+        <div class="row"><button class="sq dark" type="button" id="hero-go">On my way</button><button class="sq" type="button" id="hero-done">Resolved</button></div>
+      </div>
+    </div>
+    <canvas id="cry-wave" aria-hidden="true"></canvas>
+    <button class="hero-pause" id="hero-pause" type="button" aria-pressed="false">Pause motion</button>
+  </section>
+
+  <!-- 2. Why it matters -->
+  <section class="why" id="why">
+    <div class="wrap">
+      <div class="why-top">
+        <div class="why-text">
+          <h2>Many babies cry at the same time. One nurse has to choose.</h2>
+          <p>In a newborn ward, one nurse may look after many babies. Who was fed? Who was changed? A cry at the far end of the room can wait too long, and not every cry needs the same speed.</p>
+          <p class="why-world"><b>2.3 million</b> children died in their first month of life in 2024. <a href="https://data.unicef.org/topic/child-survival/neonatal-mortality/">UNICEF</a></p>
         </div>
-        <div class="alert alert-mini">
-          <div><div class="alert-title" style="font-size:18px">Bed 5 · Baby B5</div><div class="muted">Just fed: maybe needs burping</div></div>
-          <span class="pill yellow">NOT URGENT</span>
-        </div>
+        <figure class="births">
+          <div id="births" class="dots" role="img" aria-label="1,000 dots, one for each live birth. 14 are red."></div>
+          <figcaption><b>14 of every 1,000</b> newborns in Egypt died in 2024. Each dot is one live birth.</figcaption>
+        </figure>
+      </div>
+      <div class="film" id="film">
+        <video id="film-video" preload="none" playsinline poster="img/ward-crying.jpg" aria-label="NeoGuardian short film"><source src="video/neoguardian-film.mp4" type="video/mp4"></video>
+        <button id="film-play" type="button"><span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M7 4.5v15l13-7.5Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span>Watch the film<small>62 seconds, with sound</small></span></button>
       </div>
     </div>
   </section>
 
-  <section class="wrap section">
-    <div class="grid g2">
-      <div class="panel"><span class="panel-label">THE PROBLEM</span>
-        <p>In a newborn ward, one nurse may look after many babies at the same time. A cry at the far end of the room can wait too long — and not every cry needs the same speed.</p>
+  <!-- 3. How it works: four stacked cards, dark to light -->
+  <section class="how" id="how">
+    <div class="wrap">
+      <div class="head">
+        <h2>Follow one cry to the nurse’s hand</h2>
+        <p>Each step answers one simple question, so a nurse can understand and trust every alert.</p>
       </div>
-      <div class="panel"><span class="panel-label">OUR IDEA</span>
-        <p>NeoGuardian listens for the nurse. It hears a cry, rates how urgent it is, and sends one clear alert to her phone with what to check first.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="wrap section" id="how">
-    <div class="section-head">
-      <h2>Three layers, one alert</h2>
-      <p>Each layer answers one simple question, so nurses can trust and understand every alert.</p>
-    </div>
-    <div class="grid g3">
-      <div class="panel white layer"><span class="panel-label">LAYER 1</span>
-        <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 20v8M16 14v20M24 8v32M32 14v20M40 20v8" stroke="#0E2F5E" stroke-width="4" stroke-linecap="round"/></svg>
-        <h3>Is it a cry?</h3>
-        <p>A pretrained sound model (YAMNet) listens every half second and separates baby cries from talking, alarms and silence.</p>
-        <span class="chip">No training needed · AUC ≈ 0.97</span>
-      </div>
-      <div class="panel white layer"><span class="panel-label">LAYER 2</span>
-        <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6 L44 40 H4 Z" fill="none" stroke="#0E2F5E" stroke-width="4" stroke-linejoin="round"/><path d="M24 18v10" stroke="#0E2F5E" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="34" r="2.6" fill="#0E2F5E"/></svg>
-        <h3>How urgent?</h3>
-        <p>Two models vote — YAMNet and our own CNN — to rate the cry as urgent (pain, fear) or not urgent (needs).</p>
-        <span class="chip">Balanced accuracy ≈ 85% · locked test</span>
-      </div>
-      <div class="panel white layer"><span class="panel-label">LAYER 3</span>
-        <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="none" stroke="#0E2F5E" stroke-width="4"/><path d="M24 13v12l8 5" fill="none" stroke="#0E2F5E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <h3>What to check first?</h3>
-        <p>Clear rules use the nurse's taps — time since the last feed and diaper change — to suggest a likely reason.</p>
-        <span class="chip">Every setting adjustable per baby</span>
-      </div>
-    </div>
-    <div class="safety">
-      <strong>SAFETY RULES</strong>
-      <span>Every cry alerts the nurse</span>
-      <span>AI unsure → treated as urgent</span>
-      <span>Long crying turns red</span>
-    </div>
-  </section>
-
-  <section class="wrap section" id="system">
-    <div class="section-head"><h2>From crib to nurse's phone</h2></div>
-    <div class="chain">
-      <span class="node">Baby</span><span aria-hidden="true">→</span>
-      <span class="node">Microphone</span><span aria-hidden="true">→</span>
-      <span class="node blue">Raspberry Pi Pico 2 W</span><span aria-hidden="true">→</span>
-      <span class="node">Wi-Fi</span><span aria-hidden="true">→</span>
-      <span class="node dark">Laptop AI server</span><span aria-hidden="true">→</span>
-      <span class="node">Nurse's phone</span>
-    </div>
-    <p class="chain-note center muted">Sound stays on the hospital's local network. No internet needed, and no baby audio sent to the cloud.</p>
-  </section>
-
-  <section class="wrap section" id="phone">
-    <div class="section-head"><h2>What the nurse sees</h2></div>
-    <div class="phone-row">
-      <div class="phone" aria-label="Phone alert example">
-        <div class="phone-top"><span>NEOGUARDIAN</span><span class="chip" style="font-family:var(--body);font-size:13px;padding:3px 10px;color:var(--ink);letter-spacing:0">Ward A</span></div>
-        <div class="phone-body">
-          <div class="baby red"><span class="pill red">URGENT · BED 1</span>
-            <div class="alert-title" style="font-size:24px">Urgent cry detected</div>
-            <div class="meter-label">Pain or fear likely · AI urgency 82%</div>
-            <div class="meter"><div style="width:82%"></div></div>
-            <div class="facts"><div class="fact"><small>LAST FED</small><b>2.8 h ago</b></div><div class="fact"><small>LAST DIAPER</small><b>1.1 h ago</b></div></div>
-            <div class="tip">Also check: maybe hungry</div>
-            <div class="baby-actions"><button class="sq dark" type="button">On my way</button><button class="sq" type="button">Resolved</button></div>
+      <div class="stack">
+        <article class="step-card s1">
+          <div class="step-text">
+            <h3>Is there a sound?</h3>
+            <p>A small microphone sits in the cabin. When the sound gets loud enough, a Raspberry Pi Pico 2 W records <b>10 seconds</b> and sends the clip to a laptop over local Wi-Fi.</p>
+            <p>No internet is needed, and no baby audio goes to the cloud.</p>
           </div>
-        </div>
+          <div class="step-pic"><video data-loop muted loop playsinline preload="none" poster="img/listen.jpg" aria-hidden="true" tabindex="-1"><source src="video/listen.mp4" type="video/mp4"></video></div>
+        </article>
+
+        <article class="step-card s2">
+          <div class="step-text">
+            <h3>Is it a cry?</h3>
+            <p>YAMNet, a ready-trained sound model, separates baby cries from talking, alarms and silence. We tested this step on 889 recordings (AUC 0.97, where 1 is perfect).</p>
+            <p>Try a sound:</p>
+            <div class="row" id="sounds" role="group" aria-label="Choose a sound">
+              <button class="tab" type="button" data-sound="cry">Baby cry</button><button class="tab" type="button" data-sound="talk">Talking</button><button class="tab" type="button" data-sound="alarm">Alarm</button><button class="tab" type="button" data-sound="quiet">Silence</button>
+            </div>
+          </div>
+          <div class="step-pic sound"><div id="sound-bars" class="sound-bars" aria-hidden="true"></div><p id="sound-out" class="sound-out" aria-live="polite"></p></div>
+        </article>
+
+        <article class="step-card s3">
+          <div class="step-text">
+            <h3>How urgent is it?</h3>
+            <p>Two models vote: YAMNet and our own neural network, trained on labelled cries. Cries of pain and fear are <b>urgent</b>. Cries for needs, like hunger, are <b>not urgent</b>.</p>
+            <p>Drag the line to see what the nurse would get.</p>
+          </div>
+          <div class="step-pic urgency" id="urgency-box" data-level="red">
+            <div class="alert-head"><span class="urgency-num" id="urgency-num">82%</span><span class="pill red">URGENT</span></div>
+            <label for="urgency">AI urgency</label>
+            <input type="range" id="urgency" min="0" max="100" value="82">
+            <div class="scale" aria-hidden="true"><span style="left:49%">49</span><span style="left:59%">59</span></div>
+            <p id="urgency-text" aria-live="polite"></p>
+          </div>
+        </article>
+
+        <article class="step-card s4">
+          <div class="step-text">
+            <h3>What should the nurse check first?</h3>
+            <p>Each time a nurse taps “Fed” or “Changed”, the time is saved. Clear rules turn those times into a suggestion:</p>
+            <dl class="rules-list">
+              <div><dt>Fed 2 hours ago or more</dt><dd>Maybe hungry</dd></div>
+              <div><dt>Fed in the last 30 minutes</dt><dd>Maybe needs burping</dd></div>
+              <div><dt>Changed 3 hours ago or more</dt><dd>Maybe a diaper</dd></div>
+            </dl>
+            <p><a class="btn btn-dark" href="#dashboard">Open the nurse dashboard</a></p>
+          </div>
+          <div class="step-pic"><video data-loop muted loop playsinline preload="none" poster="img/tablet.jpg" aria-hidden="true" tabindex="-1"><source src="video/tablet.mp4" type="video/mp4"></video></div>
+        </article>
       </div>
-      <ul class="phone-list">
-        <li><b>One alert per cry</b>, colored by urgency.</li>
-        <li><b>The likely reason</b> comes from feed and diaper times.</li>
-        <li><b>One tap</b> to say "On my way" or "Resolved".</li>
-        <li><a href="#dashboard">Try the live dashboard →</a></li>
-      </ul>
+      <div class="safety">
+        <h3>Three safety rules never change</h3>
+        <ul><li>Every cry alerts the nurse.</li><li>If the AI is unsure, the cry is treated as urgent.</li><li>Crying for 5 minutes or more turns red.</li></ul>
+      </div>
     </div>
   </section>
 
-  <section class="wrap section" id="results">
-    <div class="section-head">
-      <h2>Tested honestly</h2>
-      <p>Locked test: 122 recordings the model never saw.</p>
+  <!-- 4. The incubator -->
+  <section class="system" id="system">
+    <div class="wrap">
+      <div class="head">
+        <h2>If the Wi-Fi fails, the baby stays warm</h2>
+        <p>The heating and the listening are two separate systems. The heater never waits for the AI.</p>
+      </div>
+      <div class="cabin-row">
+        <svg class="cabin" viewBox="0 0 640 440" role="img" aria-label="Cross-section of the incubator. A heater in a side chamber sends warm air through the cabin and out through holes in the far wall. A sensor near the baby controls the heater. A microphone hangs above the baby.">
+          <defs>
+            <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#C3D7EE"/></linearGradient>
+            <linearGradient id="wrapg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E8AC4"/><stop offset="1" stop-color="#0E2F5E"/></linearGradient>
+            <radialGradient id="heat"><stop offset="0" stop-color="#F5C04A" stop-opacity=".85"/><stop offset="1" stop-color="#F5C04A" stop-opacity="0"/></radialGradient>
+          </defs>
+          <ellipse cx="330" cy="418" rx="300" ry="14" fill="#0E2F5E" opacity=".14"/>
+          <path d="M176 380V96q0-22 22-22h352q22 0 22 22v284Z" fill="url(#glass)" stroke="#0E2F5E" stroke-width="5"/>
+          <path d="M60 380V232q0-16 16-16h100v164Z" fill="#DCE8F5" stroke="#0E2F5E" stroke-width="5"/>
+          <path d="M176 238v44" stroke="#DCE8F5" stroke-width="8"/>
+          <path d="M572 150v18M572 184v18M572 218v18" stroke="#E6EFF9" stroke-width="8"/>
+          <circle class="glow" cx="118" cy="318" r="74" fill="url(#heat)"/>
+          <g class="air" fill="none" stroke="#E0A21F" stroke-width="7" stroke-linecap="round"><path d="M118 268c0-14 20-14 60-10 70 6 60-90 150-104 80-12 130 40 226 24"/><path d="M196 276c70 10 110-60 190-60 70 0 110 22 168 10"/></g>
+          <rect x="84" y="284" width="68" height="76" rx="12" fill="#F5C04A" stroke="#0A1430" stroke-width="4"/><path d="M98 304h40M98 322h40M98 340h40" stroke="#0A1430" stroke-width="5" stroke-linecap="round"/>
+          <path d="M40 380h552q12 0 12 12v8q0 12-12 12H40q-12 0-12-12v-8q0-12 12-12Z" fill="#0E2F5E"/>
+          <rect x="236" y="350" width="296" height="30" rx="14" fill="#fff"/>
+          <path d="M318 352c6-54 60-66 110-56 46 10 84 30 84 56Z" fill="url(#wrapg)"/><path d="M382 292c-10 18-14 38-12 60M430 297c-12 16-18 34-18 55M476 316c-10 12-14 24-14 36" fill="none" stroke="#DCE8F5" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="296" cy="312" r="40" fill="#C98F68"/><path d="M296 272a40 40 0 0 1 0 80 62 62 0 0 0 0-80Z" fill="#A8704C" opacity=".55"/><path d="M258 302a40 40 0 0 1 76 0q-38-20-76 0Z" fill="#fff"/><path d="M280 314q6 5 12 0M302 314q6 5 12 0" fill="none" stroke="#0A1430" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="297" cy="331" rx="6" ry="7" fill="#7B1F1A"/>
+          <g class="listen"><path d="M404 74V40q0-12 12-12h224" fill="none" stroke="#2E5FA8" stroke-width="6"/><circle cx="404" cy="104" r="17" fill="#2E5FA8"/><circle cx="404" cy="104" r="6" fill="#fff"/><path d="M404 74v14" stroke="#2E5FA8" stroke-width="6"/><g class="sound-rings" fill="none" stroke="#2E5FA8" stroke-width="6" stroke-linecap="round"><path d="M340 268q16-10 20-30"/><path d="M356 284q26-16 32-52"/><path d="M372 298q36-22 44-74"/></g></g>
+          <path d="M118 216v-90q0-12 12-12h92q12 0 12 12v96" fill="none" stroke="#E0A21F" stroke-width="6"/><rect x="226" y="214" width="16" height="34" rx="8" fill="#E0A21F"/>
+          <rect x="22" y="118" width="124" height="62" rx="14" fill="#0A1430"/><text x="84" y="161" class="led" text-anchor="middle">37.4</text>
+          <g class="lab"><text x="24" y="106">Thermostat</text><text x="250" y="244">Sensor</text><text x="430" y="111">Microphone</text><text x="636" y="56" text-anchor="end">To the Pico 2 W</text><text x="24" y="206">Heater</text><text x="556" y="262" text-anchor="end">Air out</text></g>
+        </svg>
+        <div class="two">
+          <div class="side warm"><div class="side-head"><h3>It warms</h3><span class="state">Heating</span></div>
+            <p>A 12 V heater warms the air in a side chamber, so no heat touches the baby directly. A W1209 thermostat reads a sensor near the baby and switches the heater by itself. No AI, no Wi-Fi.</p></div>
+          <div class="side hears"><div class="side-head"><h3>It listens</h3><span class="state" id="listen-state">Listening</span></div>
+            <p>The microphone, the Pico 2 W and the laptop work on their own local network and send alerts to the nurse.</p></div>
+          <button class="switch" id="wifi" type="button" role="switch" aria-checked="true" aria-describedby="wifi-note"><span class="knob" aria-hidden="true"></span><span>Wi-Fi and AI</span></button>
+          <p class="wifi-note" id="wifi-note" aria-live="polite">Switch it off to see what happens to the baby’s warmth.</p>
+        </div>
+      </div>
+      <div class="path" role="list" aria-label="How the sound travels">
+        <span role="listitem">Baby</span><i></i><span role="listitem">Microphone</span><i></i><span role="listitem">Pico 2 W</span><i></i><span role="listitem">Local Wi-Fi</span><i></i><span role="listitem">Laptop AI</span><i></i><span role="listitem">Nurse’s phone</span>
+      </div>
+      <div class="build-row">
+        <figure class="temp play-in">
+          <figcaption><h3>Steady for a full hour</h3><p>All 10 thermostat readings stayed between 36.9 and 37.9 °C. The thermostat reads 0.4 °C high, so the real cabin air was 36.5 to 37.5 °C.</p></figcaption>
+          <svg id="temp-chart" role="img" aria-label="Ten thermostat readings over one hour: 37.6, 37.1, 37.8, 37.3, 36.9, 37.5, 37.2, 37.9, 37.4 and 37.3 degrees."></svg>
+        </figure>
+        <div class="cost">
+          <h3>Built for 1,995 L.E.</h3>
+          <p>A 40 × 30 × 40 cm cabin of clear PVC sheet on a recycled wooden base. Laptop not included.</p>
+          <div class="cost-bar" aria-hidden="true"><i style="flex:1050"></i><i style="flex:250"></i><i style="flex:240"></i><i style="flex:145"></i><i style="flex:310"></i></div>
+          <ul class="cost-list">
+            <li><span>Raspberry Pi Pico 2 W</span><b>1,050</b></li><li><span>INMP441 microphone</span><b>250</b></li><li><span>PVC sheet, 1.5 m²</span><b>240</b></li><li><span>PTC heater</span><b>145</b></li><li><span>Power adapter</span><b>100</b></li><li><span>W1209 thermostat</span><b>75</b></li><li><span>Blanket</span><b>70</b></li><li><span>Breadboard</span><b>45</b></li><li><span>Jumper wires</span><b>20</b></li><li><span>Wooden base, recycled</span><b>0</b></li>
+          </ul>
+        </div>
+      </div>
     </div>
-    <div class="grid g4">
-      <div class="stat"><span class="stat-num">85%</span><span class="stat-label">Balanced accuracy (official)</span><span class="stat-sub">Clean final test · AUC 0.93 · target was 80% or more</span></div>
-      <div class="stat"><span class="stat-num">88%</span><span class="stat-label">Final model · second look</span><span class="stat-sub">Same 122 files · AUC 0.95 · not a clean test</span></div>
-      <div class="stat"><span class="stat-num">41/44</span><span class="stat-label">Urgent cries caught</span><span class="stat-sub">3 missed · 13 false alarms in 78 (final model)</span></div>
-      <div class="stat todo"><span class="stat-num">[__ s]</span><span class="stat-label">Cry to phone alert</span><span class="stat-sub">From 30 timed tests</span></div>
+  </section>
+
+  <!-- 5. Results -->
+  <section class="results" id="results">
+    <div class="wrap">
+      <h2>It caught 41 of 44 urgent cries</h2>
+      <div class="bars big play-in" id="bars-urgent" role="img" aria-label="44 bars, one for each urgent cry in the test. 41 are filled and 3 are outlined."></div>
+      <p class="bars-note">Each bar is one urgent cry the AI had never heard before. The three outlined bars are the ones it missed.</p>
+      <div class="score">
+        <p class="score-num">85%<small>balanced accuracy on 122 locked test recordings. Our target was 80%.</small></p>
+        <div>
+          <div class="bars small play-in" id="bars-calm" role="img" aria-label="78 bars, one for each non-urgent cry. 60 are filled and 18 are outlined."></div>
+          <p class="bars-note">60 of 78 non-urgent cries were also right. The other 18 were false alarms, which cost a walk to the bed, not a missed baby.</p>
+        </div>
+      </div>
+      <div class="facts-row">
+        <div><h3>1.1 seconds to the alert</h3>
+          <div class="axis" role="img" aria-label="Five trials: 0.9, 1.4, 1.3, 0.8 and 1.1 seconds. The limit was 5 seconds."><i style="left:18%"></i><i style="left:28%"></i><i style="left:26%"></i><i style="left:16%"></i><i style="left:22%"></i></div>
+          <div class="axis-ends"><span>0 s</span><span>Limit: 5 s</span></div>
+          <p>Average of five trials, counted from the end of the 10-second recording.</p></div>
+        <div><h3>85 of 100 with the whole system</h3>
+          <div class="split" aria-hidden="true"><i style="flex:47"></i><i class="miss" style="flex:3"></i><i style="flex:38"></i><i class="miss" style="flex:12"></i></div>
+          <div class="axis-ends"><span>Urgent: 47 of 50</span><span>Not urgent: 38 of 50</span></div>
+          <p>Clips played from a speaker 30 cm away, through the real microphone and Wi-Fi.</p></div>
+        <div><h3>Heard from 130 cm</h3>
+          <div class="reach" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="axis-ends"><span>10 cm</span><span>130 cm</span></div>
+          <p>One cry, tested every 10 cm. It was right at every distance, except one miss at 130 cm that passed when repeated.</p></div>
+      </div>
+      <div class="honest">
+        <div>
+          <h3>Why urgency, and not a translation</h3>
+          <p>A 2023 study found that neither people nor AI could reliably tell <em>why</em> a baby cries from the sound alone. But a cry does show how distressed the baby is. So the AI rates urgency, and feeding and diaper times suggest the reason.</p>
+          <p class="cite"><a href="https://doi.org/10.1038/s44271-023-00022-z">Lockhart-Bouron et al., Communications Psychology, 2023</a></p>
+        </div>
+        <details>
+          <summary>What these numbers cannot tell you</summary>
+          <ul>
+            <li>The test set is small, so the real value may be a few percent higher or lower.</li>
+            <li>A later version of the model scored 88% on the same 122 files. That was a second look, not a clean test, so our official result stays 85%.</li>
+            <li>Inside each single data source, balanced accuracy is about 80%. With 5-fold cross-validation on all data it is 84%.</li>
+            <li>Near-duplicate recordings were kept in the same split, so the test never saw copies.</li>
+            <li>Before we claim a new number, we need a new clean test set of 50 to 100 cries.</li>
+          </ul>
+        </details>
+      </div>
     </div>
-    <div class="grid g2" style="margin-top:58px">
-      <div class="panel"><span class="panel-label">HONEST NOTES</span>
+  </section>
+
+  <!-- 6. Team. To use real photos, save them in img/team/ and change the three src values below. -->
+  <section class="team" id="team">
+    <div class="wrap">
+      <div class="head"><h2>The team behind NeoGuardian</h2><p>Group 12324, Grade 12 at Alexandria STEM School.</p></div>
+      <div class="people">
+        <figure><div class="photo"><img src="img/team/zyad.svg" alt="Illustration of Zyad Mohamed" width="400" height="480" loading="lazy"></div><figcaption><b>Zyad Mohamed</b><span>Software developer</span><a href="mailto:Ziad.1224012@stemalex.moe.edu.eg">Email Zyad</a></figcaption></figure>
+        <figure><div class="photo"><img src="img/team/serag.svg" alt="Illustration of Mohamed Serag" width="400" height="480" loading="lazy"></div><figcaption><b>Mohamed Serag</b><span>Researcher and graphic designer</span><a href="mailto:Mohamed.1224029@stemalex.moe.edu.eg">Email Serag</a></figcaption></figure>
+        <figure><div class="photo"><img src="img/team/sadin.svg" alt="Illustration of Sadin Hossam" width="400" height="480" loading="lazy"></div><figcaption><b>Sadin Hossam</b><span>Hardware developer</span><a href="mailto:Saden.1224013@stemalex.moe.edu.eg">Email Sadin</a></figcaption></figure>
+      </div>
+      <p class="thanks">Our hearts are filled with gratitude to Allah for helping us through this journey. Special thanks to Mr. Mahmoud Salah (School Principal), Mr. Ahmed Saad (Academic Deputy and Capstone Manager), Mrs. Abeer Awad (Capstone Leader) and Mrs. Nora Abdelhady (Capstone Teacher), and to the experts, doctors and engineers who helped us build and test the prototype.</p>
+    </div>
+  </section>
+
+  <!-- 7. What comes next -->
+  <section class="next" id="next">
+    <div class="next-bg" aria-hidden="true"></div>
+    <div class="wrap">
+      <div class="next-card">
+        <h2>Our hope is to test it with hospitals</h2>
+        <p>With ethics approval, and these additions first:</p>
         <ul>
-          <li>The test set is small, so the real value may be a few percent higher or lower.</li>
-          <li>The 88% number is a second look at the same test files, after we changed the model and chose its threshold on validation files. It is not a clean test, so the official result stays 85%.</li>
-          <li>Inside each single data source, balanced accuracy is about 80%. With 5-fold cross-validation on all data it is 84%.</li>
-          <li>Next step: a new clean test set of 50–100 cries before we claim any new number.</li>
-          <li>Near-duplicate recordings were found and kept in the same split, so the test never saw copies.</li>
+          <li><b>Blue-light therapy</b> for newborn jaundice</li>
+          <li><b>Heart-rate sensor</b> with alerts outside safe limits</li>
+          <li><b>Blood-oxygen (SpO₂) sensor</b> for early warning</li>
+          <li><b>Breathing-rate sensor</b> to notice possible apnea</li>
+          <li><b>Automatic emergency alerts</b> when any reading leaves its safe range</li>
         </ul>
       </div>
-      <div class="panel"><span class="panel-label">WHY URGENCY, NOT TRANSLATION</span>
-        <p>A 2024 study found that neither people nor AI could reliably tell <em>why</em> a baby cries from the sound alone — but a cry does show how distressed the baby is. So NeoGuardian rates urgency, and uses feed and diaper times for the likely reason.</p>
-        <p class="cite">Lockhart-Baron et al., Communications Psychology, 2024</p>
-      </div>
     </div>
   </section>
 
-  <section class="wrap section" id="team">
-    <div class="section-head"><h2>The team</h2></div>
-    <div class="grid g3" style="gap:24px">
-      <div class="member"><div class="avatar" aria-hidden="true">MS</div><span class="member-name">Mohamed Serag</span><span class="muted">[ROLE]</span></div>
-      <div class="member"><div class="avatar" aria-hidden="true">SH</div><span class="member-name">Sadin Hossam</span><span class="muted">[ROLE]</span></div>
-      <div class="member"><div class="avatar" aria-hidden="true">ZM</div><span class="member-name">Zyad Mohamed</span><span class="muted">[ROLE]</span></div>
+  <section class="sources" id="sources">
+    <div class="wrap">
+      <details>
+        <summary>Literature cited</summary>
+        <ol>
+          <li>Aya-Parra, P. A., et al. (2023). Monitoring system for operating variables in incubators in the neonatology service of a highly complex hospital through the Internet of Things (IoT). <i>Sensors, 23</i>(12), 5719. <a href="https://doi.org/10.3390/s23125719">10.3390/s23125719</a></li>
+          <li>Hammoud, M., Getahun, M. N., Baldycheva, A., &amp; Somov, A. (2024). Machine learning-based infant crying interpretation. <i>Frontiers in Artificial Intelligence, 7</i>, 1337356. <a href="https://doi.org/10.3389/frai.2024.1337356">10.3389/frai.2024.1337356</a></li>
+          <li>Liang, Y. C., Wijaya, I., Yang, M. T., Cuevas Juarez, J. R., &amp; Chang, H. T. (2022). Deep learning for infant cry recognition. <i>International Journal of Environmental Research and Public Health, 19</i>(10), 6311. <a href="https://doi.org/10.3390/ijerph19106311">10.3390/ijerph19106311</a></li>
+          <li>Meephiw, N., &amp; Leesutthipornchai, P. (2022). MFCC feature selection for infant cry classification. <i>26th ICSEC</i>, 123–127. IEEE. <a href="https://doi.org/10.1109/ICSEC56337.2022.10049328">10.1109/ICSEC56337.2022.10049328</a></li>
+          <li>Owino, G., Waititu, A., Wanjoya, A., &amp; Okwiri, J. (2022). Autonomous surveillance of infants’ needs using CNN model for audio cry classification. <i>Journal of Data Analysis and Information Processing, 10</i>(4), 198–219. <a href="https://doi.org/10.4236/jdaip.2022.104013">10.4236/jdaip.2022.104013</a></li>
+          <li>Zimmer, D. B., Inks, A. A., Clark, N., &amp; Sendi, C. (2020). Design, control, and simulation of a neonatal incubator. <i>42nd EMBC</i>, 6018–6023. IEEE. <a href="https://doi.org/10.1109/EMBC44109.2020.9175407">10.1109/EMBC44109.2020.9175407</a></li>
+        </ol>
+      </details>
     </div>
-    <p class="center muted" style="margin-top:28px;font-size:17px">Alexandria STEM School · Grade 12 · Group 12324 · Semester 1, 2026–2027</p>
   </section>
 </div>
 
@@ -206,14 +320,14 @@
 <div id="view-dashboard" hidden>
   <div class="dash-bar">
     <div class="wrap dash-bar-inner">
-      <span class="pill" style="background:var(--panel)">Ward A · Newborn room</span>
+      <span class="pill">Ward A · Newborn room</span>
       <div class="dash-tools">
         <span class="chip" id="conn">○ AI not connected</span>
         <span class="dash-tools" id="api-box">
           <input class="field" id="api-url" aria-label="AI server address" placeholder="http://127.0.0.1:5000" size="22">
           <button class="sq" type="button" id="api-save">Connect</button>
         </span>
-        <button class="sq" type="button" id="demo-btn" style="background:var(--panel)">Demo data</button>
+        <button class="sq" type="button" id="demo-btn">Demo data</button>
       </div>
     </div>
   </div>
@@ -234,20 +348,20 @@
   <div class="dash-bar">
     <div class="wrap dash-bar-inner">
       <a class="btn btn-small" href="#dashboard">← All beds</a>
-      <span class="pill" style="background:var(--panel)">Bed 1 · live</span>
+      <span class="pill">Bed 1 · live</span>
       <a class="sq" id="test-link" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Open full AI test page</a>
     </div>
   </div>
   <div class="wrap dash-main">
     <div class="grid g2">
       <div id="bed-card"></div>
-      <div class="panel"><span class="panel-label">LAST RECORDED SOUND</span>
+      <div class="panel"><span class="panel-label">Last recorded sound</span>
         <audio id="bed-audio" controls preload="none" style="width:100%" hidden></audio>
         <p id="bed-audio-info" class="muted" style="margin-top:10px"></p>
         <div id="bed-layers" class="layers-box"></div>
       </div>
     </div>
-    <div class="panel white chat"><span class="panel-label">ASSISTANT · WHAT SHOULD I DO?</span>
+    <div class="panel white chat"><span class="panel-label">Assistant: what should I do?</span>
       <div id="chat-log" class="chat-log" aria-live="polite"></div>
       <div id="chat-quick" class="row"></div>
       <div class="row"><input class="field" id="chat-input" placeholder="Ask, for example: baby won't stop crying" aria-label="Ask the assistant"><button class="sq dark" type="button" id="chat-send">Send</button></div>
@@ -260,18 +374,21 @@
 
 <footer class="site-footer">
   <div class="wrap footer-inner">
-    <div>
+    <div class="footer-main">
       <div class="footer-brand">NEOGUARDIAN</div>
-      <div style="color:var(--pill)">Keywords: [X] · [X] · [X] · [X] · [X]</div>
+      <p>Alexandria STEM School, Grade 12, Group 12324. Semester 1, 2026–2027.</p>
+      <p class="keywords">Neonatal babies, smart incubator, MFCCs, PTC heater, PVC cabin</p>
     </div>
     <div class="footer-links">
-      <a href="#results">Literature cited</a>
-      <a href="https://drive.google.com">Project drive [LINK]</a>
-      <span>Contact: [EMAIL]</span>
+      <a href="https://drive.google.com/drive/folders/1YnGk2XPKb_KsNDeGz2BwebpY1ZNP5AQG?usp=sharing">Project folder</a>
+      <a href="#sources">Literature cited</a>
+      <a href="#dashboard">Nurse dashboard</a>
     </div>
+    <p class="disclaimer">School prototype. Not tested on real babies. Not for medical use.</p>
   </div>
 </footer>
 
 <script src="js/app.js"></script>
+<script src="js/site.js"></script>
 </body>
 </html>
