@@ -120,6 +120,13 @@ function bedCard(detail) {
     card.append(actions);
   }
 
+  if (demo < 0 && !online) {
+    const help = el('div', 'connect-help');
+    help.append(el('p', '', 'Start the AI on the laptop, type its address in the bar above and press Connect. No laptop here? See how an alert looks:'),
+      button('Show demo data', 'sq dark', () => document.getElementById('demo-btn').click()));
+    card.append(help);
+  }
+
   if (!detail) {
     card.append(el('div', 'baby-link', 'Open details · last sound · assistant →'));
     card.tabIndex = 0;
