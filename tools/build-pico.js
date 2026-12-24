@@ -1,8 +1,13 @@
 // Makes the small copy of the site that lives on the Raspberry Pi Pico 2 W.
 // Run from the project folder after changing the site:  node tools/build-pico.js
+// Then put the contents of pico/ in the data folder of the PlatformIO project and run "Upload Filesystem Image".
 // Text files are rebuilt here. The small pictures and fonts in pico/img and pico/fonts are ready-made.
+// The styles and script are stored compressed. The Pico's web server finds the .gz files by itself,
+// so this copy works from the Pico, not by opening index.html on a computer.
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
+const crypto = require('crypto');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
 const write = (f, s) => { const p = path.join(root, 'pico', f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); };
@@ -33,13 +38,17 @@ img,.next-bg{transition:opacity .8s}
 .hero-bg,.step-pic img,.film img{animation:drift 16s ease-in-out infinite alternate}
 @keyframes drift{to{transform:scale(1.07)}}`;
 css = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '\n').replace(/\s*([{};,])\s*/g, '$1').replace(/: /g, ':').replace(/;}/g, '}').trim();
-write('css/style.css', css);
+write('css/style.css.gz', zlib.gzipSync(css, { level: 9 }));
 
 // ---------- Script: one file, with pictures fetched one at a time ----------
+const pictures = path.join(root, 'pico', 'img');
+const hash = crypto.createHash('sha1');
+for (const f of fs.readdirSync(pictures).sort()) hash.update(fs.readFileSync(path.join(pictures, f)));
+const version = hash.digest('hex').slice(0, 8);      // changes when a picture changes, so browsers fetch the new ones
 const loader = `
 {
   // The Pico answers one request at a time and also records sound, so pictures wait their turn.
-  // Nothing is fetched while the nurse dashboard is open.
+  // Nothing is fetched while the nurse dashboard is open. After the first visit they come from the browser's own cache.
   const queue = [...document.querySelectorAll('[data-src]')];
   const tries = new Map();
   let loading = false;
@@ -47,12 +56,16 @@ const loader = `
     if (loading || !queue.length || document.getElementById('view-home').hidden) return;
     loading = true;
     const e = queue.shift();
-    const url = e.dataset.src;
-    const pic = new Image();
-    const done = () => { loading = false; setTimeout(next, 60); };
-    pic.onload = () => { if (e.tagName === 'IMG') e.src = url; else e.style.backgroundImage = \`url(\${url})\`; e.removeAttribute('data-src'); done(); };
-    pic.onerror = () => { const n = (tries.get(e) || 0) + 1; tries.set(e, n); if (n < 3) queue.push(e); setTimeout(done, 800); };
-    pic.src = url;
+    const done = (wait) => setTimeout(() => { loading = false; next(); }, wait);
+    fetch(e.dataset.src + '?v=${version}', { cache: 'force-cache' })
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then((data) => {
+        const url = URL.createObjectURL(new Blob([data], { type: 'image/webp' }));      // the Pico does not know this file type
+        if (e.tagName === 'IMG') e.src = url; else e.style.backgroundImage = \`url(\${url})\`;
+        e.removeAttribute('data-src');
+        done(60);
+      })
+      .catch(() => { const n = (tries.get(e) || 0) + 1; tries.set(e, n); if (n < 3) queue.push(e); done(800); });
   };
   addEventListener('hashchange', () => setTimeout(next, 0));
   next();
@@ -60,11 +73,11 @@ const loader = `
 `;
 const js = (read('js/app.js') + read('js/site.js') + loader).replace(/^\s*\/\*.*\*\/\s*$/gm, '').replace(/^\s*\/\/.*$/gm, '').replace(/^\s+/gm, '');
 new Function(js);      // stops here if the joined script has a syntax error
-write('js/app.js', js);
+write('js/app.js.gz', zlib.gzipSync(js, { level: 9 }));
 fs.copyFileSync(path.join(root, 'favicon.svg'), path.join(root, 'pico', 'favicon.svg'));
 
 // ---------- Size check ----------
-const LIMIT = 400 * 1024;
+const LIMIT = 400 * 1024;      // the project gives the Pico 512 KB for files (filesystem_size = 0.5m)
 let bytes = 0;
 let flash = 0;
 (function walk(dir) {
