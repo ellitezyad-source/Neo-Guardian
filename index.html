@@ -78,6 +78,9 @@
   <!-- 2. Why it matters -->
   <section class="why" id="why">
     <div class="wrap">
+      <div class="keys"><h2>Keywords</h2><ul>
+        <li><a href="#why">Neonatal babies</a></li><li><a href="#system">Smart incubator</a></li><li><a href="#urgent">MFCCs</a></li><li><a href="#warm">PTC heater</a></li><li><a href="#build">PVC cabin</a></li>
+      </ul></div>
       <div class="why-top">
         <div class="why-text">
           <h2>Many babies cry at the same time. One nurse has to choose.</h2>
@@ -125,10 +128,10 @@
           <div class="step-pic sound"><div id="sound-bars" class="sound-bars" aria-hidden="true"></div><p id="sound-out" class="sound-out" aria-live="polite"></p></div>
         </article>
 
-        <article class="step-card s3">
+        <article class="step-card s3" id="urgent">
           <div class="step-text">
             <h3>How urgent is it?</h3>
-            <p>Two models vote: YAMNet and our own neural network, trained on labelled cries. Cries of pain and fear are <b>urgent</b>. Cries for needs, like hunger, are <b>not urgent</b>.</p>
+            <p>The laptop turns the sound into <b>MFCCs</b>, 40 numbers that describe its tone. Then two models vote: YAMNet and our own neural network, trained on labelled cries. Cries of pain and fear are <b>urgent</b>. Cries for needs, like hunger, are <b>not urgent</b>.</p>
             <p>Drag the line to see what the nurse would get.</p>
           </div>
           <div class="step-pic urgency" id="urgency-box" data-level="red">
@@ -193,8 +196,8 @@
           <g class="lab"><text x="24" y="106">Thermostat</text><text x="250" y="244">Sensor</text><text x="430" y="111">Microphone</text><text x="636" y="56" text-anchor="end">To the Pico 2 W</text><text x="24" y="206">Heater</text><text x="556" y="262" text-anchor="end">Air out</text></g>
         </svg>
         <div class="two">
-          <div class="side warm"><div class="side-head"><h3>It warms</h3><span class="state">Heating</span></div>
-            <p>A 12 V heater warms the air in a side chamber, so no heat touches the baby directly. A W1209 thermostat reads a sensor near the baby and switches the heater by itself. No AI, no Wi-Fi.</p></div>
+          <div class="side warm" id="warm"><div class="side-head"><h3>It warms</h3><span class="state">Heating</span></div>
+            <p>A 12 V <b>PTC heater</b> warms the air in a side chamber, so no heat touches the baby directly. A W1209 thermostat reads a sensor near the baby and switches the heater by itself. No AI, no Wi-Fi.</p></div>
           <div class="side hears"><div class="side-head"><h3>It listens</h3><span class="state" id="listen-state">Listening</span></div>
             <p>The microphone, the Pico 2 W and the laptop work on their own local network and send alerts to the nurse.</p></div>
           <button class="switch" id="wifi" type="button" role="switch" aria-checked="true" aria-describedby="wifi-note"><span class="knob" aria-hidden="true"></span><span>Wi-Fi and AI</span></button>
@@ -204,14 +207,14 @@
       <div class="path" role="list" aria-label="How the sound travels">
         <span role="listitem">Baby</span><i></i><span role="listitem">Microphone</span><i></i><span role="listitem">Pico 2 W</span><i></i><span role="listitem">Local Wi-Fi</span><i></i><span role="listitem">Laptop AI</span><i></i><span role="listitem">Nurse’s phone</span>
       </div>
-      <div class="build-row">
+      <div class="build-row" id="build">
         <figure class="temp play-in">
           <figcaption><h3>Steady for a full hour</h3><p>All 10 thermostat readings stayed between 36.9 and 37.9 °C. The thermostat reads 0.4 °C high, so the real cabin air was 36.5 to 37.5 °C.</p></figcaption>
           <svg id="temp-chart" role="img" aria-label="Ten thermostat readings over one hour: 37.6, 37.1, 37.8, 37.3, 36.9, 37.5, 37.2, 37.9, 37.4 and 37.3 degrees."></svg>
         </figure>
         <div class="cost">
           <h3>Built for 1,995 L.E.</h3>
-          <p>A 40 × 30 × 40 cm cabin of clear PVC sheet on a recycled wooden base. Laptop not included.</p>
+          <p>A 40 × 30 × 40 cm <b>PVC cabin</b> on a recycled wooden base. Laptop not included.</p>
           <div class="cost-bar" aria-hidden="true"><i style="flex:1050"></i><i style="flex:250"></i><i style="flex:240"></i><i style="flex:145"></i><i style="flex:310"></i></div>
           <ul class="cost-list">
             <li><span>Raspberry Pi Pico 2 W</span><b>1,050</b></li><li><span>INMP441 microphone</span><b>250</b></li><li><span>PVC sheet, 1.5 m²</span><b>240</b></li><li><span>PTC heater</span><b>145</b></li><li><span>Power adapter</span><b>100</b></li><li><span>W1209 thermostat</span><b>75</b></li><li><span>Blanket</span><b>70</b></li><li><span>Breadboard</span><b>45</b></li><li><span>Jumper wires</span><b>20</b></li><li><span>Wooden base, recycled</span><b>0</b></li>

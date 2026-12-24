@@ -51,6 +51,7 @@ button, input { font: inherit; }
 .skip { position: absolute; left: -999px; top: 8px; background: #fff; padding: 10px 16px; border-radius: 12px; z-index: 50; }
 .skip:focus { left: 12px; }
 section { scroll-margin-top: 72px; }
+#urgent, #warm, #build { scroll-margin-top: 110px; }
 .head { max-width: 760px; margin-bottom: clamp(32px, 4vw, 56px); }
 .head p { font-size: 19px; color: var(--muted); margin-top: 14px; max-width: 60ch; }
 
@@ -125,7 +126,12 @@ section { scroll-margin-top: 72px; }
 .hero-pause:hover { background: var(--navy); color: #fff; }
 
 /* ---------- 2. Why ---------- */
-.why { color: #fff; background: linear-gradient(180deg, var(--night), var(--navy) 52%, var(--navy-2) 78%, var(--ground) 78.05%); padding: clamp(56px, 8vw, 112px) 0 0; }
+.keys { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: clamp(48px, 7vw, 96px); }
+.keys h2 { font-size: 21px; font-weight: 600; letter-spacing: 0; }
+.keys ul { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; }
+.why .keys a { display: flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; font: 600 17px/1 var(--display); text-decoration: none; color: var(--navy); background: linear-gradient(var(--pill), var(--panel)); transition: transform .25s var(--ease); }
+.why .keys a:hover { transform: translateY(-2px); }
+.why { color: #fff; background: linear-gradient(180deg, var(--night), var(--navy) 52%, var(--navy-2) 78%, var(--ground) 78.05%); padding: clamp(40px, 4vw, 56px) 0 0; }
 .why-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 88px); align-items: center; }
 .why-text p { color: var(--pill); font-size: 19px; margin-top: 22px; max-width: 54ch; }
 .why-world b { color: #fff; font: 700 34px/1.2 var(--display); }
