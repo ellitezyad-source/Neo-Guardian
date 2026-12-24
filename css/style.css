@@ -295,11 +295,14 @@ details ul { padding-left: 20px; margin-top: 12px; display: grid; gap: 10px; col
 .team { padding: clamp(64px, 8vw, 112px) 0; background: linear-gradient(180deg, #fff, var(--ground)); }
 .people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(18px, 3vw, 36px); }
 .people figure:nth-child(2) { margin-top: 48px; }
-.photo { border-radius: 32px; overflow: hidden; aspect-ratio: 5 / 6; background: var(--panel); box-shadow: 0 30px 50px -30px rgba(10, 20, 48, .7); }
-.photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; transition: transform .7s var(--ease); }
-.people figure:hover img { transform: scale(1.05); }
+.photo { border-radius: 32px; overflow: hidden; aspect-ratio: 5 / 6; background: radial-gradient(90% 60% at 30% 16%, #fff, rgba(255, 255, 255, 0) 70%), linear-gradient(160deg, var(--pill), var(--sky)); box-shadow: 0 30px 50px -30px rgba(10, 20, 48, .7); }
+.photo img { width: 100%; height: 100%; object-fit: contain; transition: transform .7s var(--ease); }
+.sadin .photo { background: radial-gradient(90% 60% at 30% 16%, var(--sky), rgba(110, 151, 204, 0) 75%), linear-gradient(160deg, var(--blue), var(--navy)); }
+.zyad .photo { background: radial-gradient(90% 60% at 30% 16%, var(--pill), rgba(220, 232, 245, 0) 72%), linear-gradient(160deg, var(--panel), var(--blue)); }
+.people figure:hover img { transform: translateY(-6px) rotate(-2deg) scale(1.03); }
+.role { font: 600 19px/1.35 var(--display); color: var(--blue); margin-top: 4px; }
 .people figcaption { display: grid; justify-items: start; margin-top: 20px; }
-.people b { font: 700 clamp(22px, 2.4vw, 30px)/1.2 var(--display); }
+.people figcaption b { font: 700 clamp(22px, 2.4vw, 30px)/1.2 var(--display); }
 .people a { font-size: 16px; padding: 8px 0; }
 .thanks { max-width: 78ch; margin-top: clamp(40px, 5vw, 64px); color: var(--muted); }
 
