@@ -22,7 +22,7 @@ html = swap(html, /<video id="film-video"[\s\S]*?<\/video>\s*<button id="film-pl
 html = swap(html, '<a class="btn btn-ghost" href="#film">Watch the film</a>', '<a class="btn btn-ghost" href="#dashboard">Open the dashboard</a>');
 html = swap(html, /src="img\/team\/(\w+)\.webp"/g, 'data-src="img/$1.webp"');
 html = swap(html, 'class="next-bg"', 'class="next-bg" data-src="img/day.webp"');
-html = html.replace(/<meta property="og:[^>]*>\n|<link rel="preload"[^>]*>\n|<link rel="icon" href="favicon\.ico"[^>]*>\n|<link rel="apple-touch-icon"[^>]*>\n|<script src="js\/site\.js"><\/script>\n?/g, '');
+html = html.replace(/<meta property="og:[^>]*>\n|<link rel="preload"[^>]*>\n|<link rel="icon" href="favicon\.ico"[^>]*>\n|<script src="js\/site\.js"><\/script>\n?/g, '');
 html = html.replace(/ loading="lazy"/g, '').replace(/<!--[\s\S]*?-->\n?/g, '').replace(/^\s+/gm, '');
 if (/\.mp4|\.jpg|<video/.test(html)) throw new Error('A large file is still linked');
 write('index.html', html);
@@ -74,7 +74,7 @@ const loader = `
 const js = (read('js/app.js') + read('js/site.js') + loader).replace(/^\s*\/\*.*\*\/\s*$/gm, '').replace(/^\s*\/\/.*$/gm, '').replace(/^\s+/gm, '');
 new Function(js);      // stops here if the joined script has a syntax error
 write('js/app.js.gz', zlib.gzipSync(js, { level: 9 }));
-fs.copyFileSync(path.join(root, 'favicon.svg'), path.join(root, 'pico', 'favicon.svg'));
+for (const f of ['favicon.svg', 'apple-touch-icon.png']) fs.copyFileSync(path.join(root, f), path.join(root, 'pico', f));      // the second is the icon when an iPhone adds the page to its Home Screen
 
 // ---------- Size check ----------
 const LIMIT = 400 * 1024;      // the project gives the Pico 512 KB for files (filesystem_size = 0.5m)

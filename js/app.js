@@ -18,19 +18,17 @@ let lastSig = '';
 let busy = false;
 
 // ---------- Demo states (for the public site, when no AI is connected) ----------
-const base = { is_cry: true, cry_score: 0.9, seconds: 10, ai_ms: 480, feed_h: 2.8, diaper_h: 1.1, cry_min: 1, age_s: 8, time: 'demo' };
+const base = { is_cry: true, seconds: 10, age_s: 8, time: 'demo' };
 const DEMO = [
-  { ...base, id: 1, level: 'RED', why: 'Urgent cry · sounds most like pain', p_urgent: 0.82,
-    kinds: { Pain: 0.55, Scared: 0.27, 'Hungry / needs': 0.18 },
-    tips: ['Pain sounds likely: check tummy (gas), temperature and tight clothes', 'Maybe hungry (last fed 2.8 h ago)'] },
-  { ...base, id: 2, level: 'YELLOW', why: 'Not urgent', p_urgent: 0.31, feed_h: 0.3,
-    kinds: { Pain: 0.12, Scared: 0.19, 'Hungry / needs': 0.69 }, tips: ['Just fed: maybe needs burping'] },
-  { ...base, id: 3, level: 'CALM', why: 'No cry detected', is_cry: false, cry_score: 0.04, p_urgent: 0, kinds: null, cry_min: 0,
+  { ...base, id: 1, level: 'RED', why: 'Urgent cry · sounds most like pain', care: [2.8, 1.1],
+    tips: ['Pain sounds likely: check tummy (gas), temperature and tight clothes'] },
+  { ...base, id: 2, level: 'YELLOW', why: 'Not urgent', care: [null, null], tips: [] },
+  { ...base, id: 3, level: 'CALM', why: 'No cry detected', is_cry: false, care: [1.2, 0.8],
     tips: ['Check comfort: position, temperature, needs holding'] }
 ];
 
 // ---------- Small helpers ----------
-const ago = (h) => (h < 0.05 ? 'just now' : `${h.toFixed(1)} h ago`);
+const ago = (h) => (h < 0.05 ? 'just now' : h < 1 ? `${Math.round(h * 60)} min ago` : `${h.toFixed(1)} h ago`);
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -46,6 +44,127 @@ function button(label, cls, onClick) {
   return b;
 }
 
+// ---------- Last feed and last diaper, entered by the nurse ----------
+// The Pico keeps the times, so every nurse phone shows the same ones. With older Pico code they stay on this device.
+const HOUR = 3600000;
+const CARE_KEY = 'ng_care';
+const CARE = {
+  fed: { label: 'LAST FED', question: 'When was the baby last fed?', path: '/fed', oldAfter: 3 },
+  diaper: { label: 'LAST DIAPER', question: 'When was the diaper last changed?', path: '/diaper', oldAfter: 4 }
+};
+let care = loadCare();      // { fed: { at, set } or null, diaper: ... }: when it happened, and when a nurse entered it
+let askedId = null;
+let snoozeUntil = 0;
+
+function loadCare() {
+  try { return { fed: null, diaper: null, ...JSON.parse(localStorage.getItem(CARE_KEY)) }; } catch (e) { return { fed: null, diaper: null }; }
+}
+
+// Times that came with the newest result (null = nobody has entered one yet)
+function readCare(d) {
+  if (!('care_fed_min' in d)) return;
+  const now = Date.now();
+  for (const k of Object.keys(CARE)) {
+    const min = d[`care_${k}_min`];
+    care[k] = min == null ? null : { at: now - min * 60000, set: now - d[`care_${k}_set_min`] * 60000 };
+  }
+}
+
+const hours = (k) => (care[k] ? (Date.now() - care[k].at) / HOUR : null);
+const clockTime = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const missing = (k) => !care[k] || (hours(k) >= CARE[k].oldAfter && Date.now() - care[k].set > HOUR);
+
+async function saveCare(k, minutes) {
+  const now = Date.now();
+  care[k] = { at: now - minutes * 60000, set: now };
+  if (demo >= 0) return;
+  try { localStorage.setItem(CARE_KEY, JSON.stringify(care)); } catch (e) { /* private mode */ }
+  // "Just now" uses the button route, so the AI laptop hears about it too
+  try { await fetch(API + (minutes ? `/care?${k}_min=${minutes}` : CARE[k].path), { method: 'POST' }); } catch (e) { /* offline */ }
+}
+
+// What to check first: the AI's advice about the sound, plus rules based on the times the nurse entered
+const ABOUT_CARE = /hungr|\bfed\b|feed|burp|diaper|chang/i;
+function tips() {
+  const sound = live.tips.filter((t) => !ABOUT_CARE.test(t));
+  const f = hours('fed');
+  const d = hours('diaper');
+  const out = [];
+  if (f != null && f >= 2) out.push(`Likely hungry: last fed ${ago(f)}`);
+  if (d != null && d >= 3) out.push(`Diaper is due: last changed ${ago(d)}`);
+  if (f != null && f <= 0.5) out.push(`Fed ${ago(f)}: may need burping`);
+  if (f == null || d == null) out.push('Enter the last feed and diaper times to see the likely reason');
+  else if (!out.length) out.push('Not due for a feed or a diaper: check comfort, position and temperature');
+  return live.level === 'RED' ? [...sound, ...out] : [...out, ...sound];
+}
+
+const askBox = el('dialog', 'ask');
+document.body.append(askBox);
+
+function askCare(auto) {
+  if (askBox.open) return;
+  askBox.dataset.auto = auto ? '1' : '';
+  const picked = {};
+  const save = button('Save', 'sq dark', async () => {
+    save.disabled = true;
+    await Promise.all(Object.entries(picked).map(([k, input]) => {
+      const now = new Date();
+      const [h, m] = input.value.split(':').map(Number);
+      let min = now.getHours() * 60 + now.getMinutes() - (h * 60 + m);
+      if (min < 0) min += 1440;      // a time later than now means yesterday
+      return saveCare(k, min);
+    }));
+    askBox.close();
+    lastSig = '';
+    poll();
+  });
+  save.disabled = true;
+  const title = el('h2', '', auto ? 'Bed 1 is crying. It is not urgent.' : 'Feed and diaper times');
+  title.id = 'ask-title';
+  askBox.setAttribute('aria-labelledby', 'ask-title');
+  askBox.replaceChildren(title, el('p', 'muted', 'These times show the likely reason for the cry.'));
+  for (const [k, c] of Object.entries(CARE)) {
+    const box = el('fieldset', 'ask-row');
+    const input = el('input', 'field');
+    input.type = 'time';
+    input.setAttribute('aria-label', `${c.question} Exact time`);
+    const chips = el('div', 'ask-chips');
+    const pick = (chip) => {
+      [...chips.children].forEach((b) => b.setAttribute('aria-pressed', String(b === chip)));
+      if (input.value) picked[k] = input; else delete picked[k];
+      save.disabled = !Object.keys(picked).length;
+    };
+    [['Just now', 0], ['30 min ago', 30], ['1 h ago', 60], ['2 h ago', 120], ['3 h ago', 180], ['4 h ago', 240]].forEach(([label, min]) => {
+      const chip = button(label, 'sq', () => {
+        const t = new Date(Date.now() - min * 60000);
+        input.value = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+        pick(chip);
+      });
+      chip.setAttribute('aria-pressed', 'false');
+      chips.append(chip);
+    });
+    input.addEventListener('input', () => pick(null));
+    const exact = el('label', 'ask-exact', 'or at ');
+    exact.append(input);
+    box.append(el('legend', '', c.question), chips, exact);
+    askBox.append(box);
+  }
+  const row = el('div', 'baby-actions');
+  row.append(save, button('Later', 'sq', () => askBox.close()));
+  askBox.append(row);
+  askBox.showModal();
+}
+askBox.addEventListener('close', () => { snoozeUntil = Date.now() + 10 * 60000; });
+
+// A cry that is not urgent usually has a simple cause, so ask for the times that explain it
+function askIfNeeded() {
+  if (askBox.open && askBox.dataset.auto && live && live.level === 'RED') { askBox.close(); return; }      // never cover an urgent alert
+  if (view === 'home' || !live || status(live).cls !== 'yellow' || live.id === askedId || Date.now() < snoozeUntil) return;
+  if (!missing('fed') && !missing('diaper')) return;
+  askedId = live.id;
+  askCare(true);
+}
+
 // ---------- Talking to the AI ----------
 async function poll() {
   if (busy) return;
@@ -54,18 +173,20 @@ async function poll() {
     try {
       const r = await fetch(`${API}/latest`, { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(3000) : undefined });
       const d = await r.json();
+      readCare(d);
       live = d.waiting ? null : d;
       online = true;
     } catch (e) { live = null; online = false; }
   }
   busy = false;
   render();
+  askIfNeeded();
 }
 
-async function act(path, field) {
+async function act(path, kind) {
+  if (kind) { await saveCare(kind, 0); render(true); poll(); return; }
   if (demo >= 0) {
-    if (field) live[field] = 0;
-    else { live.level = 'CALM'; live.why = 'Resolved by nurse'; }
+    live = { ...live, level: 'CALM', is_cry: false, why: 'Resolved by nurse' };
     render(true);
     return;
   }
@@ -75,12 +196,12 @@ async function act(path, field) {
 
 // What Bed 1 shows: colour class, pill text and one line of status
 function status(d) {
-  if (demo < 0 && !online) return { cls: 'off', pill: 'NO AI', text: 'AI not connected' };
+  if (demo < 0 && !online) return location.hostname === '192.168.4.1' ? { cls: 'off', pill: 'NO CONNECTION', text: 'Pico not reached' } : { cls: 'off', pill: 'NO AI', text: 'AI not connected' };
   if (!d) return { cls: 'off', pill: 'WAITING', text: 'Waiting for the first clip from the Pico' };
   if (d.laptop_age_s > 20) return { cls: 'off', pill: 'AI OFFLINE', text: 'The AI laptop is not connected to the Pico Wi-Fi' };
   if (d.age_s > 150) return { cls: 'off', pill: 'PICO OFFLINE?', text: `No clip for ${Math.round(d.age_s / 60)} min` };
   const lv = d.level.toLowerCase();
-  return { cls: lv === 'calm' ? '' : lv, pill: { red: 'URGENT', yellow: 'NOT URGENT', calm: 'CALM' }[lv], text: d.why };
+  return { cls: lv === 'calm' ? '' : lv, pill: { red: 'URGENT', yellow: 'NOT URGENT', calm: 'CALM' }[lv], text: lv === 'yellow' && ABOUT_CARE.test(d.why) ? 'Not urgent' : d.why.replace(/\s*\(?\d+(\.\d+)?\s*%\)?/g, '') };
 }
 
 // ---------- Bed cards ----------
@@ -94,16 +215,16 @@ function bedCard(detail) {
 
   if (live && s.cls !== 'off') {
     const facts = el('div', 'facts');
-    [['LAST FED', ago(live.feed_h)], ['LAST DIAPER', ago(live.diaper_h)]].forEach(([k, v]) => {
-      const f = el('div', 'fact');
-      f.append(el('small', '', k), el('b', '', v));
+    Object.entries(CARE).forEach(([k, c]) => {
+      const f = button('', `fact${care[k] ? '' : ' empty'}`, () => askCare(false));
+      f.append(el('small', '', c.label), el('b', '', care[k] ? clockTime(care[k].at) : 'Tap to enter'), el('span', '', care[k] ? ago(hours(k)) : 'Not entered yet'));
       facts.append(f);
     });
-    card.append(facts, el('div', 'tip', live.is_cry ? live.tips[0] : 'Resting. No action needed.'));
+    card.append(facts, el('div', 'tip', live.is_cry ? tips()[0] : 'Resting. No action needed.'));
     const actions = el('div', 'baby-actions');
     actions.append(
-      button('Fed', 'sq', () => act('/fed', 'feed_h')),
-      button('Changed', 'sq', () => act('/diaper', 'diaper_h')),
+      button('Fed now', 'sq', () => act('/fed', 'fed')),
+      button('Changed now', 'sq', () => act('/diaper', 'diaper')),
       button('Resolved', 'sq dark', () => act('/resolved'))
     );
     card.append(actions);
@@ -111,7 +232,9 @@ function bedCard(detail) {
 
   if (demo < 0 && !online) {
     const help = el('div', 'connect-help');
-    help.append(el('p', '', ON_LAPTOP
+    help.append(el('p', '', location.hostname === '192.168.4.1'
+      ? 'This phone cannot reach the incubator. Join the NeoGuardian-Pico Wi-Fi and check that the Pico is on. This page connects by itself.'
+      : ON_LAPTOP
       ? 'Start the AI on the laptop. This page connects by itself. No laptop here? See how an alert looks:'
       : 'Start the AI on the laptop, type its address in the bar above and press Connect. No laptop here? See how an alert looks:'),
       button('Show demo data', 'sq dark', () => document.getElementById('demo-btn').click()));
@@ -142,7 +265,7 @@ function lockedCard(n) {
 // ---------- Rendering ----------
 function sig() {
   const d = live;
-  return [view, online, demo, d && d.id, d && d.level, d && d.why, d && d.feed_h.toFixed(1), d && d.diaper_h.toFixed(1), d && d.age_s > 150, d && d.laptop_age_s > 20].join('|');
+  return [view, online, demo, d && d.id, d && d.level, d && d.why, ...Object.keys(CARE).map((k) => care[k] && clockTime(care[k].at) + ago(hours(k))), d && d.age_s > 150, d && d.laptop_age_s > 20].join('|');
 }
 
 function render(force) {
@@ -186,7 +309,7 @@ function renderBed() {
   if (!live) return;
   // No AI scores here: a score such as 82% is easily mistaken for the accuracy of the system
   const rows = [`Is it a cry? ${live.is_cry ? 'Yes' : 'No'}`];
-  if (live.is_cry) rows.push(`Is it urgent? ${live.level === 'RED' ? 'Yes' : 'No'}`, 'What to check first: ' + live.tips.join(' / '));
+  if (live.is_cry) rows.push(`Is it urgent? ${live.level === 'RED' ? 'Yes' : 'No'}`, 'What to check first: ' + tips().join(' / '));
   rows.forEach((t) => box.append(el('p', '', t)));
 }
 
@@ -203,7 +326,7 @@ const FLAGS = [
 function nextSteps() {
   if (!live) return ['No clip from the Pico yet. Check that the Pico is on and connected to the Wi-Fi.'];
   if (live.level === 'CALM') return ['No cry detected: nothing to do now.', 'Ask me about feeding or diaper times if you like.'];
-  const steps = ['Look at colour and breathing first.', ...live.tips.slice(0, 2),
+  const steps = ['Look at colour and breathing first.', ...tips().slice(0, 2),
     'Check diaper, temperature, clothing and position.', 'Not calm after about 10 minutes, or any danger sign: call the doctor.'];
   return [live.level === 'RED' ? 'URGENT: go to Bed 1 now.' : 'Not urgent, but please check Bed 1.', ...steps.map((t, i) => `${i + 1}. ${t}`)];
 }
@@ -213,15 +336,15 @@ const INTENTS = [
   [/fever|temperature|\bhot\b|\bcold\b|warm/, () => ['Check the temperature (armpit). Normal is about 36.5–37.5 °C.',
     'Call the doctor now if it is 38.0 °C or higher, or below 36.5 °C.', 'If normal: check blankets and clothing (not too many layers, not too few).']],
   [/hungry|hunger|feed|milk|breast|bottle/, () => {
-    if (!live) return ['Newborns usually feed every 2–3 hours.'];
-    const h = live.feed_h;
-    return [`Last fed ${h.toFixed(1)} h ago. Newborns usually feed every 2–3 hours.`,
+    const h = hours('fed');
+    if (h == null) return ['Newborns usually feed every 2–3 hours.', 'The last feed is not entered yet. Tap LAST FED on the bed card.'];
+    return [`Last fed ${ago(h)}. Newborns usually feed every 2–3 hours.`,
       h >= 2 ? 'It is time: feed now, then burp.' : h * 60 <= 30 ? 'Fed recently: try burping instead of feeding again.' : 'Not due yet: check diaper and comfort first.'];
   }],
   [/diaper|nappy|wet|dirty|poop|stool/, () => {
-    if (!live) return ['Check for a wet or dirty diaper and for redness.'];
-    const d = live.diaper_h;
-    return [`Last changed ${d.toFixed(1)} h ago.`, d >= 3 ? 'Overdue: check and change now.' : 'If the cry continues, check anyway: wet or dirty diaper, redness.'];
+    const d = hours('diaper');
+    if (d == null) return ['Check for a wet or dirty diaper and for redness.', 'The last change is not entered yet. Tap LAST DIAPER on the bed card.'];
+    return [`Last changed ${ago(d)}.`, d >= 3 ? 'Overdue: check and change now.' : 'If the cry continues, check anyway: wet or dirty diaper, redness.'];
   }],
   [/gas|burp|wind|tummy|belly|colic/, () => ['Hold the baby upright on your shoulder and pat or rub the back gently for 1–2 minutes.',
     'Try gentle bicycle legs or a clockwise tummy rub.', 'Hard or swollen tummy, or green vomit: call the doctor.']],
@@ -314,9 +437,11 @@ async function startRecording() {
     }
     if (s.state !== 'done') throw new Error(s.error || 'Timed out');
     head.textContent = `Done in ${s.t_done.toFixed(1)} s`;
+    readCare(s.result);
     live = s.result;
     online = true;
     render(true);
+    askIfNeeded();
     say('bot', [`Result: ${status(live).pill} · ${live.why}`, ...nextSteps()]);
   } catch (e) {
     head.textContent = 'Something went wrong';
@@ -360,7 +485,11 @@ function testUrl() {
 
 document.getElementById('demo-btn').addEventListener('click', () => {
   demo = demo >= 2 ? -1 : demo + 1;
-  live = demo >= 0 ? { ...DEMO[demo], tips: [...DEMO[demo].tips] } : null;
+  live = demo >= 0 ? { ...DEMO[demo] } : null;
+  snoozeUntil = 0;
+  askedId = null;
+  const at = (h) => (h == null ? null : { at: Date.now() - h * HOUR, set: Date.now() });
+  care = demo >= 0 ? { fed: at(live.care[0]), diaper: at(live.care[1]) } : loadCare();
   if (demo < 0) online = false;
   lastSig = '';
   poll();
@@ -392,8 +521,7 @@ function route() {
   } else {
     window.scrollTo(0, 0);
     lastSig = '';
-    poll();
-    if (view === 'bed') greetOnce();
+    poll().then(() => { if (view === 'bed') greetOnce(); });      // greet once the state of Bed 1 is known
   }
   menuLinks.classList.remove('open');
   menuBtn.setAttribute('aria-expanded', 'false');
