@@ -8,11 +8,11 @@ import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.media.AudioAttributes;
-import android.media.RingtoneManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -31,7 +31,7 @@ import java.net.URL;
 public class AlertService extends Service {
     private static final int ONGOING = 1, CRY = 2, LOST = 3;
     private static final long EVERY_MS = 4000;
-    private static final String STOP = "stop";
+    private static final String STOP = "stop", URGENT = "urgent_chime", CARE = "care_chime";
 
     private NotificationManager notes;
     private ConnectivityManager net;
@@ -107,21 +107,21 @@ public class AlertService extends Service {
                 notes.cancel(CRY);
                 break;
             case URGENT:
-                notes.notify(CRY, alert("urgent", "Urgent cry at Bed 1", "Go to the baby now."));
+                notes.notify(CRY, alert(URGENT, "Urgent cry at Bed 1", "Go to the baby now."));
                 break;
             case ASK_TIMES:
-                notes.notify(CRY, alert("care", "Bed 1 is crying, not urgent", "When was the baby last fed and changed? Tap to enter."));
+                notes.notify(CRY, alert(CARE, "Bed 1 is crying, not urgent", "When was the baby last fed and changed? Tap to enter."));
                 break;
             case NOT_URGENT:
-                notes.notify(CRY, alert("care", "Bed 1 is crying, not urgent", "Tap to see what to check first."));
+                notes.notify(CRY, alert(CARE, "Bed 1 is crying, not urgent", "Tap to see what to check first."));
                 break;
             case LOST_PICO:
                 status("No contact with the incubator");
-                notes.notify(LOST, alert("urgent", "Lost contact with the incubator", "Check the baby. Then check that this phone is on the NeoGuardian-Pico Wi-Fi."));
+                notes.notify(LOST, alert(URGENT, "Lost contact with the incubator", "Check the baby. Then check that this phone is on the NeoGuardian-Pico Wi-Fi."));
                 break;
             case LOST_LAPTOP:
                 status("Cry alerts are not working");
-                notes.notify(LOST, alert("urgent", "Cry alerts are not working", "The AI laptop is not connected to the incubator. Check the baby yourself."));
+                notes.notify(LOST, alert(URGENT, "Cry alerts are not working", "The AI laptop is not connected to the incubator. Check the baby yourself."));
                 break;
             default:
         }
@@ -149,13 +149,20 @@ public class AlertService extends Service {
         }
     }
 
+    /** The tablet chime from the NeoGuardian film. The urgent version repeats it. */
+    private Uri sound(int id) { return Uri.parse("android.resource://" + getPackageName() + "/" + id); }
+
     private void makeChannels() {
-        NotificationChannel urgent = new NotificationChannel("urgent", "Urgent alerts", NotificationManager.IMPORTANCE_HIGH);
-        urgent.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
+        // Android never changes the sound of a channel, so version 1.0 channels are replaced
+        notes.deleteNotificationChannel("urgent");
+        notes.deleteNotificationChannel("care");
+        NotificationChannel urgent = new NotificationChannel(URGENT, "Urgent alerts", NotificationManager.IMPORTANCE_HIGH);
+        urgent.setSound(sound(R.raw.alert_urgent), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
         urgent.setVibrationPattern(new long[]{0, 600, 200, 600, 200, 600});
         urgent.enableVibration(true);
         urgent.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        NotificationChannel care = new NotificationChannel("care", "Cries that are not urgent", NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel care = new NotificationChannel(CARE, "Cries that are not urgent", NotificationManager.IMPORTANCE_HIGH);
+        care.setSound(sound(R.raw.alert), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
         care.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         notes.createNotificationChannel(urgent);
         notes.createNotificationChannel(care);
@@ -169,7 +176,7 @@ public class AlertService extends Service {
 
     private Notification alert(String channel, String title, String text) {
         return new Notification.Builder(this, channel).setSmallIcon(R.drawable.alert).setContentTitle(title).setContentText(text)
-                .setStyle(new Notification.BigTextStyle().bigText(text)).setColor(channel.equals("urgent") ? 0xFFB3261E : 0xFF2E5FA8)
+                .setStyle(new Notification.BigTextStyle().bigText(text)).setColor(channel.equals(URGENT) ? 0xFFB3261E : 0xFF2E5FA8)
                 .setCategory(Notification.CATEGORY_ALARM).setContentIntent(open(true)).setAutoCancel(true).build();
     }
 
